@@ -122,11 +122,11 @@ function App() {
             🛡️ Dasbor Forensik Bukti Proyek
           </h1>
           <p style={{ margin: '5px 0 0', color: '#94a3b8', fontSize: '14px' }}>
-            Clean EXIF vs Geotag Matcher, Deteksi Software Edit, Gemini/AI Detector & Serial Number
+            4-Variable Forensic Engine: EXIF Matcher, Gemini AI Detector, SN OCR & Edge-Normalized ELA Heatmap
           </p>
         </div>
         <div style={{ background: '#1e293b', padding: '6px 12px', borderRadius: '20px', fontSize: '12px', color: '#38bdf8', border: '1px solid #334155' }}>
-          ● Engine Active v3.2
+          ● Engine Active v4.0 (ELA Calibrated)
         </div>
       </header>
 
@@ -230,7 +230,7 @@ function App() {
           
           {!result && !loading && (
             <div className="no-print" style={{ background: '#1e293b', padding: '40px 20px', borderRadius: '12px', border: '1px dashed #334155', textAlign: 'center', color: '#64748b' }}>
-              Silakan unggah foto bukti proyek untuk memulai analisis (Perbandingan EXIF vs Geotag, Gemini AI Detector, Serial Number).
+              Silakan unggah foto bukti proyek untuk memulai analisis (EXIF vs Geotag, Gemini AI Detector, SN OCR, & ELA Heatmap).
             </div>
           )}
 
@@ -302,8 +302,6 @@ function App() {
               <div className="card-print" style={{ background: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                   <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>1. Analisis Perbandingan Komparatif (EXIF vs Geotag Visual)</h4>
-                  
-                  {/* Tampilkan Badge "Selaras (Geotag Valid)" HANYA jika EXIF & Geotag benar-benar ada dan cocok */}
                   {result.var1_geotagging.comparison.comparison_status_badge && (
                     <span style={{ 
                       background: '#065f46', 
@@ -319,7 +317,6 @@ function App() {
                   {result.var1_geotagging.comparison.comparison_summary}
                 </div>
 
-                {/* Tabel Perbandingan Side-by-Side */}
                 <table style={{ width: '100%', textAlign: 'left', fontSize: '13px', borderCollapse: 'collapse', marginBottom: '15px' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #334155', color: '#94a3b8' }}>
@@ -370,7 +367,7 @@ function App() {
                 )}
               </div>
 
-              {/* VARIABEL 2: Deteksi Logo & Watermark AI (Fokus: Google Gemini AI) */}
+              {/* VARIABEL 2: Deteksi Logo & Watermark AI */}
               <div className="card-print" style={{ background: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                   <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>2. Deteksi Logo & Watermark Generative AI</h4>
@@ -410,6 +407,37 @@ function App() {
                   </div>
                 ) : (
                   <p style={{ fontSize: '13px', color: '#94a3b8', fontStyle: 'italic', margin: 0 }}>Tidak terdeteksi nomor seri fisik dari stiker pada foto ini.</p>
+                )}
+              </div>
+
+              {/* VARIABEL 4: Analisis Integritas Piksel & ELA (Error Level Analysis) */}
+              <div className="card-print" style={{ background: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>4. Analisis Integritas Piksel & ELA (Error Level Analysis)</h4>
+                  <span style={{ 
+                    background: result.var4_ela_analysis.is_manipulated ? '#991b1b' : '#065f46', 
+                    color: result.var4_ela_analysis.is_manipulated ? '#f87171' : '#34d399', 
+                    padding: '4px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: 'bold' 
+                  }}>
+                    {result.var4_ela_analysis.is_manipulated ? 'Terindikasi Editan Manual (Copy-Paste)' : 'Integritas Piksel Valid'}
+                  </span>
+                </div>
+
+                <div style={{ padding: '10px 14px', background: '#0f172a', borderRadius: '6px', borderLeft: `4px solid ${result.var4_ela_analysis.is_manipulated ? '#f87171' : '#38bdf8'}`, marginBottom: '15px', fontSize: '13px', color: '#cbd5e1' }}>
+                  {result.var4_ela_analysis.summary}
+                </div>
+
+                {result.var4_ela_analysis.heatmap_b64 && (
+                  <div>
+                    <span style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '8px' }}>
+                      📸 Peta Warna Panas ELA (Heatmap Blend & Bounding Box Anomali):
+                    </span>
+                    <img 
+                      src={result.var4_ela_analysis.heatmap_b64} 
+                      alt="Peta Warna ELA Heatmap" 
+                      style={{ width: '100%', maxHeight: '350px', objectFit: 'contain', borderRadius: '6px', border: '1px solid #334155', background: '#000' }} 
+                    />
+                  </div>
                 )}
               </div>
 
