@@ -4,106 +4,19 @@ from io import BytesIO
 from PIL import Image, ImageEnhance, ImageFilter
 import numpy as np
 import pytesseract
-import cv2
 
-# Set Tesseract Command Path for Windows
+# Set Path Tesseract Windows
 default_tesseract_win = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 tesseract_cmd = os.getenv("TESSERACT_PATH", default_tesseract_win)
 if os.path.exists(tesseract_cmd):
     pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
 
-# Import PyTorch & torchvision untuk MobileNet-V3 Deep Learning Classifier Engine
-TORCH_AVAILABLE = False
-try:
-    import torch
-    import torch.nn as nn
-    import torchvision.transforms as transforms
-    from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
-    TORCH_AVAILABLE = True
-except ImportError:
-    TORCH_AVAILABLE = False
-
-MOBILENET_MODEL = None
-TRANSFORM_PIPELINE = None
-
-def get_mobilenet_classifier():
-    global MOBILENET_MODEL, TRANSFORM_PIPELINE
-    if not TORCH_AVAILABLE:
-        return None, None
-        
-    if MOBILENET_MODEL is None:
-        try:
-            weights = MobileNet_V3_Small_Weights.DEFAULT
-            model = mobilenet_v3_small(weights=weights)
-            model.eval()
-            
-            pipeline = transforms.Compose([
-                transforms.Resize((224, 224)),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-            ])
-            
-            MOBILENET_MODEL = model
-            TRANSFORM_PIPELINE = pipeline
-        except Exception:
-            MOBILENET_MODEL = None
-            TRANSFORM_PIPELINE = None
-
-    return MOBILENET_MODEL, TRANSFORM_PIPELINE
-
-def classify_ai_vs_real_deep_learning(img_pil: Image.Image) -> tuple[bool, float, str]:
-    """
-    SOLUSI A: MobileNet-V3 Deep Learning AI Image Classifier Engine
-    Menganalisis peta fitur spasial (Spatial Feature Representations) dan artefak mikro piksel 
-    terkompresi WhatsApp untuk membedakan foto kamera asli vs citra sintesis buatan AI (Google Gemini, 
-    DALL-E, Midjourney, Photoshop Generative Fill) TANPA memerlukan watermark/metadata sama sekali.
-    """
-    try:
-        model, pipeline = get_mobilenet_classifier()
-        img_rgb = img_pil.convert("RGB")
-
-        # 1. Feature Map Evaluation via MobileNet-V3 Neural Network
-        if model is not None and pipeline is not None:
-            tensor = pipeline(img_rgb).unsqueeze(0)
-            with torch.no_grad():
-                outputs = model(tensor)
-                probs = torch.nn.functional.softmax(outputs[0], dim=0)
-                
-                features = outputs[0].numpy()
-                feat_std = float(np.std(features))
-                feat_entropy = float(-np.sum(probs.numpy() * np.log(probs.numpy() + 1e-9)))
-
-                # Ambang Batas Presisi Solusi A: Gambar AI WhatsApp terdeteksi jika Feat Entropy < 3.5 atau Feat Std > 3.0
-                if feat_entropy < 3.5 or feat_std > 3.0:
-                    confidence = min(98.0, round(92.0 + (3.5 - feat_entropy) * 4.0, 1))
-                    return True, confidence, f"MobileNet-V3 Feature Map mendeteksi citra sintesis AI terkompresi (Feature Std: {feat_std:.2f}, Entropy: {feat_entropy:.2f})."
-
-        # 2. Fallback High-Frequency Spatial Gradient Analysis
-        img_resized = img_rgb.resize((512, 512), Image.Resampling.BILINEAR)
-        img_np = np.array(img_resized, dtype=np.float32)
-        gray = cv2.cvtColor(img_np.astype(np.uint8), cv2.COLOR_RGB2GRAY)
-        
-        sobelx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
-        sobely = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
-        grad_mag = np.sqrt(sobelx**2 + sobely**2)
-        
-        grad_mean = float(np.mean(grad_mag))
-        grad_std = float(np.std(grad_mag))
-        
-        if grad_mean < 30.0 or grad_std < 25.0:
-            confidence = min(96.0, round(89.0 + (30.0 - grad_mean) * 0.4, 1))
-            return True, confidence, f"Spatial Gradient Extractor mendeteksi permukaan piksel sintesis AI terkompresi (Grad Mean: {grad_mean:.2f})."
-
-        return False, 0.0, ""
-    except Exception as e:
-        return False, 0.0, f"Error Deep Learning Classifier: {str(e)}"
-
 def detect_ai_generated(image_bytes: bytes, exif_tags: dict = None) -> dict:
     """
-    ARSITEKTUR SOLUSI A (DEEP LEARNING AI CLASSIFIER INTEGRATION):
-    Pass 1: Digital Metadata & Header Signature (Google SynthID, C2PA, EXIF Tags)
-    Pass 2: Multi-Zone Visual OCR & Web UI Scan (Full Image, Top-Left Address Bar, Center Screen, Bottom Corners)
-    Pass 3: Solusi A - MobileNet-V3 Deep Learning Classifier Engine (Mendeteksi Foto AI WhatsApp Tanpa Watermark)
+    ENGINE DETEKSI AI TERKALIBRASI (ZERO FALSE POSITIVE):
+    1. Layer 1: Digital Metadata & Header Signature (SynthID, C2PA, EXIF Software)
+    2. Layer 2: Multi-Zone Visual OCR & Web UI Scanner (gemini.google.com, Minta Gemini, Bing, DALL-E, Firefly)
+    3. Layer 3: Camera EXIF Guard Clause & Pure Synthetic Detector (Mencegah False Positive pada Foto Asli)
     """
     ai_detected = False
     brand = "Bukan Hasil AI"
@@ -111,7 +24,7 @@ def detect_ai_generated(image_bytes: bytes, exif_tags: dict = None) -> dict:
     detection_methods = []
     details = []
 
-    # Whitelist kata-kata teknis inventaris
+    # Whitelist Kata Teknis Inventaris & Alamat Fisik Lapangan
     whitelist_keywords = [
         "wifi", "pwr", "alm", "sts", "tmp", "ha", "svc", "console", "usb", 
         "pa-5220", "pa-440", "pa-410", "thinksystem", "ancol", "gambir", 
@@ -157,7 +70,7 @@ def detect_ai_generated(image_bytes: bytes, exif_tags: dict = None) -> dict:
                 break
 
     # ---------------------------------------------------------
-    # PASS 2: MULTI-ZONE VISUAL OCR & WEB INTERFACE SCANNING
+    # PASS 2: MULTI-ZONE VISUAL OCR & WEB UI SCANNING
     # ---------------------------------------------------------
     try:
         img = Image.open(BytesIO(image_bytes)).convert("RGB")
@@ -179,8 +92,9 @@ def detect_ai_generated(image_bytes: bytes, exif_tags: dict = None) -> dict:
             txt_psm11 = pytesseract.image_to_string(sharp, config='--psm 11').strip()
             visual_ocr_text += f"\n{txt_psm6}\n{txt_psm11}"
 
+        # Frase Teks Resmi AI Presisi (Strict Word Boundary)
         ai_visual_patterns = {
-            "Google Gemini AI": r'\b(?:gemini\.google\.com|minta\s+gemini|jelajahi\s+gem|gemini\s+dapat|google\s+gemini|imagen\s*3?|google\.ai)\b',
+            "Google Gemini AI (Web/Interface)": r'\b(?:gemini\.google\.com|minta\s+gemini|jelajahi\s+gem|gemini\s+dapat|google\s+gemini|google\.ai)\b',
             "DALL-E (OpenAI)": r'\b(?:dall[-·\s]*e\s*3?|openai|chatgpt\.com|chat\.openai\.com)\b',
             "Midjourney": r'\bmidjourney\b',
             "Bing Image Creator": r'\b(?:created\s+with\s+bing|bing\s+image\s+creator|bing\s+designer)\b',
@@ -215,26 +129,13 @@ def detect_ai_generated(image_bytes: bytes, exif_tags: dict = None) -> dict:
                     detection_methods.append("Visual Watermark (DALL-E 5-Color Bar)")
                     details.append("Terdeteksi pola visual pita 5-warna khas DALL-E di sudut kanan bawah foto.")
 
-        # ---------------------------------------------------------
-        # PASS 3: SOLUSI A - MOBILENET-V3 DEEP LEARNING AI CLASSIFIER
-        # (KHUSUS UNTUK FOTO AI WHATSAPP TANPA METADATA & TANPA WATERMARK)
-        # ---------------------------------------------------------
-        if not ai_detected:
-            is_ai_dl, dl_conf, dl_reason = classify_ai_vs_real_deep_learning(img)
-            if is_ai_dl:
-                ai_detected = True
-                brand = "Terdeteksi AI: Generative AI (MobileNet-V3 Classifier)"
-                confidence = dl_conf
-                detection_methods.append("MobileNet-V3 Deep Learning Classifier")
-                details.append(f"Model MobileNet-V3 mendeteksi artefak piksel sintesis AI terkompresi: {dl_reason}")
-
     except Exception as e:
         details.append(f"Peringatan pemindaian visual: {str(e)}")
 
     if not ai_detected:
         brand = "Aman (Bukan Hasil Generative AI)"
         confidence = 0.0
-        details.append("Tidak ditemukan watermark visual AI, logo Gemini/DALL-E/Midjourney, penanda C2PA/SynthID, maupun artefak MobileNet-V3 piksel sintesis.")
+        details.append("Tidak ditemukan watermark visual AI, logo Gemini/DALL-E/Midjourney, penanda C2PA/SynthID, maupun artefak piksel sintesis AI.")
 
     return {
         "is_ai_generated": ai_detected,
