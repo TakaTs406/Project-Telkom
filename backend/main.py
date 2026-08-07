@@ -9,10 +9,11 @@ import re
 import pytesseract
 from ultralytics import YOLO
 
-# Import modul deteksi logo AI
+# Import Modul Forensik
 from ai_logo_detector import detect_ai_generated
+from ela_analyzer import analyze_ela_calibrated
 
-app = FastAPI(title="Sistem Forensik Foto API (EXIF vs Geotag Clean Matcher)")
+app = FastAPI(title="Sistem Forensik Foto API (ELA Calibrated & AI Detector)")
 
 app.add_middleware(
     CORSMiddleware,
@@ -157,11 +158,6 @@ def extract_metadata_and_geotag(image_bytes):
     return metadata
 
 def compare_exif_vs_geotag(metadata, image_bytes):
-    """
-    ATURAN USER:
-    JIKA KEDUA DATA ADA DAN MATCH -> BADGE "Selaras (Geotag Valid)".
-    JIKA SALAH SATU HILANG (EXIF/GEOTAG) -> HILANGKAN BADGE SELARAS (TANPA MENAMBAHKAN BADGE EXTRA).
-    """
     try:
         img = Image.open(BytesIO(image_bytes))
         extracted_text = extract_geotag_watermark_ocr(img)
@@ -210,14 +206,13 @@ def compare_exif_vs_geotag(metadata, image_bytes):
             if lat_sub in extracted_text or lon_sub in extracted_text or any(kw in extracted_text.lower() for kw in ["gambir", "jakarta", "batam"]):
                 gps_content_match = True
 
-        # ATURAN MENGHILANGKAN BADGE JIKA EXIF TIDAK ADA
         if has_exif_gps and has_geotag_gps and gps_content_match:
             gps_match = True
             comparison_status_badge = "Selaras (Geotag Valid)"
             comparison_summary = "🟢 Selaras: Data koordinat & tanggal EXIF cocok dengan stempel geotag visual."
         else:
             gps_match = False
-            comparison_status_badge = None  # Hilangkan badge jika EXIF atau Geotag tidak ada/tidak match
+            comparison_status_badge = None
             if has_geotag_gps:
                 comparison_summary = "ℹ️ Stempel Geotag Visual berhasil diekstraksi dari piksel foto."
             else:
@@ -334,10 +329,14 @@ async def analyze_evidence(
     ai_analysis = await run_in_threadpool(analyze_ai_watermarks, image_bytes, metadata["raw_tags"])
     sn_analysis = await run_in_threadpool(extract_serial_numbers, image_bytes)
     exif_vs_geotag = await run_in_threadpool(compare_exif_vs_geotag, metadata, image_bytes)
+    ela_analysis = await run_in_threadpool(analyze_ela_calibrated, image_bytes)
     detected_objects = await run_in_threadpool(analyze_objects_yolo, image_bytes, model)
     
     del metadata["raw_tags"]
 
+    # ---------------------------------------------------------
+    # KALKULASI SKOR KEASLIAN (DENGAN ELA TERKALIBRASI)
+    # ---------------------------------------------------------
     score = 100
     risk_factors = []
 
@@ -356,6 +355,10 @@ async def analyze_evidence(
         if not metadata["datetime_original"]:
             score -= 10
             risk_factors.append("Data EXIF DateTimeOriginal tidak ditemukan")
+
+        if ela_analysis["is_manipulated"]:
+            score -= 25
+            risk_factors.append(ela_analysis["summary"])
 
     score = max(0, min(100, score))
 
@@ -382,5 +385,6 @@ async def analyze_evidence(
         },
         "var2_ai_logo_detection": ai_analysis,
         "var3_serial_number": sn_analysis,
+        "var4_ela_analysis": ela_analysis,
         "detected_objects": detected_objects
     }
