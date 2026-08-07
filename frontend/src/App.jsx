@@ -411,35 +411,37 @@ function App() {
               </div>
 
               {/* VARIABEL 4: Analisis Integritas Piksel & ELA (Error Level Analysis) */}
-              <div className="card-print" style={{ background: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>4. Analisis Integritas Piksel & ELA (Error Level Analysis)</h4>
-                  <span style={{ 
-                    background: result.var4_ela_analysis.is_manipulated ? '#991b1b' : '#065f46', 
-                    color: result.var4_ela_analysis.is_manipulated ? '#f87171' : '#34d399', 
-                    padding: '4px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: 'bold' 
-                  }}>
-                    {result.var4_ela_analysis.is_manipulated ? 'Terindikasi Editan Manual (Copy-Paste)' : 'Integritas Piksel Valid'}
-                  </span>
-                </div>
-
-                <div style={{ padding: '10px 14px', background: '#0f172a', borderRadius: '6px', borderLeft: `4px solid ${result.var4_ela_analysis.is_manipulated ? '#f87171' : '#38bdf8'}`, marginBottom: '15px', fontSize: '13px', color: '#cbd5e1' }}>
-                  {result.var4_ela_analysis.summary}
-                </div>
-
-                {result.var4_ela_analysis.heatmap_b64 && (
-                  <div>
-                    <span style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '8px' }}>
-                      📸 Peta Warna Panas ELA (Heatmap Blend & Bounding Box Anomali):
+              {result.var4_ela_analysis && (
+                <div className="card-print" style={{ background: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>4. Analisis Integritas Piksel & ELA (Error Level Analysis)</h4>
+                    <span style={{ 
+                      background: result.var4_ela_analysis.is_manipulated ? '#991b1b' : '#065f46', 
+                      color: result.var4_ela_analysis.is_manipulated ? '#f87171' : '#34d399', 
+                      padding: '4px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: 'bold' 
+                    }}>
+                      {result.var4_ela_analysis.is_manipulated ? 'Terindikasi Editan Manual (Copy-Paste)' : 'Integritas Piksel Valid'}
                     </span>
-                    <img 
-                      src={result.var4_ela_analysis.heatmap_b64} 
-                      alt="Peta Warna ELA Heatmap" 
-                      style={{ width: '100%', maxHeight: '350px', objectFit: 'contain', borderRadius: '6px', border: '1px solid #334155', background: '#000' }} 
-                    />
                   </div>
-                )}
-              </div>
+
+                  <div style={{ padding: '10px 14px', background: '#0f172a', borderRadius: '6px', borderLeft: `4px solid ${result.var4_ela_analysis.is_manipulated ? '#f87171' : '#38bdf8'}`, marginBottom: '15px', fontSize: '13px', color: '#cbd5e1' }}>
+                    {result.var4_ela_analysis.summary}
+                  </div>
+
+                  {result.var4_ela_analysis.heatmap_b64 && (
+                    <div>
+                      <span style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '8px' }}>
+                        📸 Peta Warna Panas ELA (Heatmap Blend & Bounding Box Anomali):
+                      </span>
+                      <img 
+                        src={result.var4_ela_analysis.heatmap_b64} 
+                        alt="Peta Warna ELA Heatmap" 
+                        style={{ width: '100%', maxHeight: '350px', objectFit: 'contain', borderRadius: '6px', border: '1px solid #334155', background: '#000' }} 
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
             </div>
           )}
